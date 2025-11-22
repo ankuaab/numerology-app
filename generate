@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Numerology Calculator</title>
+<style>
+    body { font-family: Arial, sans-serif; margin: 30px; background: #f4f7fa; }
+    h2 { color: #333; }
+    input {
+        padding: 8px;
+        margin: 5px 0;
+        width: 250px;
+    }
+    button {
+        padding: 10px 15px;
+        background: #0078ff;
+        color: #fff;
+        border: none;
+        cursor: pointer;
+        font-size: 16px;
+        border-radius: 5px;
+        margin-top: 10px;
+    }
+    button:hover {
+        background: #005fcc;
+    }
+    .output {
+        margin-top: 20px;
+        padding: 15px;
+        background: #fff;
+        border-radius: 8px;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        width: 400px;
+    }
+</style>
+</head>
+<body>
+
+<h2>Numerology Calculator</h2>
+
+<label for="name">Full Name:</label><br/>
+<input type="text" id="name" placeholder="Enter full name" aria-label="Full name"><br/>
+
+<label for="dob">Date of Birth:</label><br/>
+<input type="date" id="dob" aria-label="Date of birth"><br/>
+
+<button onclick="calculate()">Calculate My Numbers</button>
+
+<div class="output" id="result" role="region" aria-live="polite"></div>
+
+<script>
+// Numerology Logic (Your Provided Code)
+
+const PYTHAGOREAN_MAP = {
+    'A': 1, 'J': 1, 'S': 1, 'B': 2, 'K': 2, 'T': 2, 'C': 3, 'L': 3, 'U': 3,
+    'D': 4, 'M': 4, 'V': 4, 'E': 5, 'N': 5, 'W': 5, 'F': 6, 'O': 6, 'X': 6,
+    'G': 7, 'P': 7, 'Y': 7, 'H': 8, 'Q': 8, 'Z': 8, 'I': 9, 'R': 9
+};
+
+const VOWELS = ['A', 'E', 'I', 'O', 'U', 'Y'];
+
+const NUMBER_PROPERTIES = {
+    1: { name: "Leader", planet: "Sun", gem: "Ruby" },
+    2: { name: "Peacemaker", planet: "Moon", gem: "Pearl" },
+    3: { name: "Communicator", planet: "Jupiter", gem: "Yellow Sapphire" },
+    4: { name: "Builder", planet: "Rahu", gem: "Hessonite" },
+    5: { name: "Free Spirit", planet: "Mercury", gem: "Emerald" },
+    6: { name: "Nurturer", planet: "Venus", gem: "Diamond" },
+    7: { name: "Seeker", planet: "Ketu", gem: "Cat's Eye" },
+    8: { name: "Achiever", planet: "Saturn", gem: "Blue Sapphire" },
+    9: { name: "Humanitarian", planet: "Mars", gem: "Red Coral" }
+};
+
+function reduceNumber(num) {
+    if (num === 11 || num === 22) return num;
+    let total = Number(num);
+    while (total > 9) {
+        total = String(total)
+            .split("")
+            .reduce((acc, digit) => acc + parseInt(digit, 10), 0);
+    }
+    return total;
+}
+
+function analyzeNumerology(fullName, dobString) {
+    const name = String(fullName || "").toUpperCase().replace(/[^A-Z\s]/g, '');
+    const date = new Date(dobString);
+
+    if (isNaN(date.getTime())) {
+        throw new Error("Invalid date");
+    }
+
+    const day = date.getUTCDate();
+    const month = date.getUTCMonth() + 1;
+    const year = date.getUTCFullYear();
+
+    // Sum of digits of year
+    const yearSum = String(year).split("").reduce((a, b) => a + parseInt(b, 10), 0);
+
+    const finalSum = reduceNumber(day) +
+                     reduceNumber(month) +
+                     reduceNumber(yearSum);
+    
+    const lifePath = reduceNumber(finalSum);
+
+    let destinySum = 0, soulUrgeSum = 0, personalitySum = 0;
+
+    for (const char of name.replace(/\s/g, "")) {
+        const value = PYTHAGOREAN_MAP[char] || 0;
+        destinySum += value;
+        if (VOWELS.includes(char)) soulUrgeSum += value;
+        else personalitySum += value;
+    }
+
+    const destiny = reduceNumber(destinySum);
+    const soulUrge = reduceNumber(soulUrgeSum);
+    const personality = reduceNumber(personalitySum);
+
+    return {
+        lifePath: {
+            number: lifePath,
+            ...NUMBER_PROPERTIES[lifePath]
+        },
+        destiny,
+        soulUrge,
+        personality
+    };
+}
+
+function calculate() {
+    const name = document.getElementById("name").value.trim();
+    const dob = document.getElementById("dob").value;
+    
+    if (!name || !dob) {
+        document.getElementById("result").innerHTML =
+        "<p style='color:red;'>Please enter both name and date of birth.</p>";
+        return;
+    }
+
+    try {
+        const result = analyzeNumerology(name, dob);
+
+        document.getElementById("result").innerHTML = `
+            <h3>Numerology Report for ${escapeHtml(name)}</h3>
+            <p><strong>Life Path Number:</strong> ${result.lifePath.number} ${result.lifePath.name ? `(${result.lifePath.name})` : ''}<br>
+            ${result.lifePath.planet ? `Planet: ${result.lifePath.planet}<br>` : ''}
+            ${result.lifePath.gem ? `Gemstone: ${result.lifePath.gem}` : ''}</p>
+
+            <p><strong>Destiny Number:</strong> ${result.destiny}</p>
+
+            <p><strong>Soul Urge Number:</strong> ${result.soulUrge}</p>
+
+            <p><strong>Personality Number:</strong> ${result.personality}</p>
+        `;
+    } catch (err) {
+        document.getElementById("result").innerHTML =
+        "<p style='color:red;'>There was an error processing the date of birth. Please check the date and try again.</p>";
+        console.error(err);
+    }
+}
+
+// small helper to avoid XSS if names are pasted with markup
+function escapeHtml(unsafe) {
+    return unsafe.replace(/[&<>"'\/]/g, function(s) {
+        const entityMap = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;",
+            "/": "&#x2F;"
+        };
+        return entityMap[s];
+    });
+}
+</script>
+
+</body>
+</html>
